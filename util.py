@@ -17,6 +17,9 @@ class Example:
         self.features = features
         self.label = label # in {0, 1, 2, ..., K-1}
 
+    def __str__(self) -> str:
+        return str((self.features, "impact classification:", self.label))
+
 class Partition:
 
     def __init__(self, data, F, K):
