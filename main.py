@@ -25,8 +25,8 @@ from sklearn.decomposition import PCA
 from pca_viz import one_hot, make_figure
 
 DATA_FILE = "data/ai_inventory_2025_20260612_115712.csv"
-FIGURE_FILE = "pca_high_impact.png"
-SWEEP_FIGURE_FILE = "auc_vs_ratio.png"
+FIGURE_FILE = "figures/pca_high_impact.pdf"
+SWEEP_FIGURE_FILE = "figures/auc_vs_ratio.pdf"
 SWEEP_RANGE = (2, 400)   # inclusive
 
 # Free-text columns converted to length quartiles (our main hypothesis)

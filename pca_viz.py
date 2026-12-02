@@ -63,5 +63,5 @@ def make_figure(pca, Z_train, y_train, Z_test, y_test, pred_test, Z_missing, pre
     axes[0].set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%} var)")
     fig.suptitle("PCA of one-hot encoded use-case features, colored by high_impact_status")
     fig.tight_layout()
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, format='pdf')
     plt.close(fig)
