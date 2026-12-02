@@ -9,6 +9,9 @@ high impact?
 Authors: Fern Hyun and Emma Fauser
 Class:   CS260
 Date:    12/1/26
+
+Usage: python main.py [-r RATIO]        full analysis (every RATIO-th row is test)
+       python main.py --sweep           AUC vs. ratio elbow plot (ratio 2..400)
 """
 import argparse
 import bisect
@@ -19,11 +22,13 @@ import numpy as np
 import util
 from naive_bayes import NaiveBayes, auc, metrics, mutual_information, value_log_odds
 from sklearn.decomposition import PCA
-from pca_viz import one_hot, make_figure
+from pca_viz import (one_hot, make_figure, feature_figure, feature_drivers,
+                     drivers_figure)
 
 DATA_FILE = "data/ai_inventory_2025_20260612_115712.csv"
 FIGURE_FILE = "figures/pca_high_impact.pdf"
 SWEEP_FIGURE_FILE = "figures/auc_vs_ratio.pdf"
+DEFAULT_COLOR_BY = ["canonical_agency", "use_case_topic_area"]
 SWEEP_RANGE = (2, 400)   # inclusive
 
 # Free-text columns converted to length quartiles (our main hypothesis)
@@ -134,6 +139,24 @@ def main():
     print(f"\nPCA explained variance (PC1, PC2): {pca.explained_variance_ratio_[0]:.1%}, {pca.explained_variance_ratio_[1]:.1%}")
     print(f"Saved figure to {FIGURE_FILE}")
 
+    # ---- What is driving the clusters? Recolor the same projection ----
+    all_ex = train.data + test.data + missing.data
+    # features in `keep` plus any requested columns that were dropped for cardinality
+    Z_all = pca.transform(one_hot(util.Partition(all_ex, {}, 2), train.F))
+    print("\n=== Features separating points on PC1/PC2 (eta^2, higher = stronger) ===")
+    rows_ = feature_drivers(Z_all, all_ex, keep)
+    for f, e1, e2 in rows_[:10]:
+        print(f"  {f:40s} PC1 {e1:.3f}  PC2 {e2:.3f}")
+    drivers_figure(rows_, "pca_feature_drivers.png")
+    print("Saved pca_feature_drivers.png")
+    for f in args.color_by:
+        if f not in keep:
+            print(f"Skipping --color-by {f!r}: not among the kept features")
+            continue
+        out = f"pca_by_{f}.png"
+        feature_figure(Z_all, all_ex, f, out)
+        print(f"Saved {out}")
+
 def parse_args():
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(prog="Emma's and Fern's final project")
@@ -142,6 +165,9 @@ def parse_args():
                         help='ratio of train to test data'
                              '(e.g. 10 means one in ten lines is in the test partition)')
 
+    parser.add_argument('--color-by', nargs='*', default=DEFAULT_COLOR_BY, metavar='FEATURE',
+                        help='features to recolor the PCA plot by (one figure each); '
+                             'must be kept features')
     parser.add_argument('--sweep', action='store_true',
                         help=f'instead of the full analysis, sweep the ratio over '
                              f'{SWEEP_RANGE[0]}..{SWEEP_RANGE[1]} and plot test AUC '
