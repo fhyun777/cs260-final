@@ -3,24 +3,28 @@ TODO: description
 
 Authors: Fern Hyun and Emma Fauser
 Class:   CS260
-Date:    11/17/26
+Date:    12/1/26
 """
 
 import csv
-import numpy
 import util
 
 
 def main():
     (train_part, test_part, missing_part) = read_data("data/ai_inventory_2025_20260612_115712.csv")
-    print("train partition n:", train_part.n)
-    print("test partition n:", test_part.n)
-    print("missing partition n:", missing_part.n)
-    print("p:", len(train_part.F))
-    print("features:", train_part.F.keys())
-    print("K:", train_part.K)
-    print("first row:", train_part.data[0])
-    print("last row:", train_part.data[-1])
+    # --- Uncomment to print data diagnostic stuff ---
+    # print("train partition n:", train_part.n)
+    # print("test partition n:", test_part.n)
+    # print("missing partition n:", missing_part.n)
+    # print("p:", len(train_part.F))
+    # print("features:", train_part.F.keys())
+    # print("K:", train_part.K)
+    # print("first row:", train_part.data[0])
+    # print("last row:", train_part.data[-1])
+
+    # TODO go fix this before uncommenting or it'll kill itself
+    # train_data = extract_cols(train_part)
+    # print(train_data)
 
 
 ################################################################################
@@ -71,6 +75,33 @@ def read_data(filename):
     test = util.Partition(test_data, F, 2)
     missing = util.Partition(missing_data, F, 2)
     return (train, test, missing)
+
+def extract_cols(partition: util.Partition):
+    """
+    Extract columns to be used in the analysis
+    """
+    # columns to convert to text length
+    LENGTH_COLUMNS = ('purpose_and_benefits', 'expected_benefits', 'system_outputs')
+
+    # TODO do the quartiles!!!
+
+
+    # extract features based on # of possible values
+    for k, v in partition.F.items():
+        n_features = len(v)
+
+        # <= 1 means the feature has no info, > 50 means it's freeform,
+        # so exclude those features:
+        if n_features <= 1 or n_features > 50:
+            partition.F.pop(k)
+
+    # effective duplicates of canonical_agency 
+    partition.F.pop("canonical_abbreviation")
+    partition.F.pop("agency")
+    partition.F.pop("source_file")
+
+
+
 
 
 if __name__ == '__main__':
