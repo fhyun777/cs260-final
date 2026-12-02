@@ -1,5 +1,5 @@
 """
-Hand-rolled PCA (via SVD) on one-hot encoded categorical features, plus the
+One-hot encoding for PCA (sklearn.decomposition.PCA does the PCA), plus the
 plotting used to compare known vs. Naive-Bayes-predicted high_impact_status.
 """
 
@@ -23,19 +23,6 @@ def one_hot(part, F):
             if j is not None:
                 X[i, j] = 1.0
     return X
-
-
-class PCA:
-    def fit(self, X, n_components=2):
-        self.mean = X.mean(axis=0)
-        _, S, Vt = np.linalg.svd(X - self.mean, full_matrices=False)
-        self.components = Vt[:n_components]
-        var = S ** 2 / (len(X) - 1)
-        self.explained = var[:n_components] / var.sum()
-        return self
-
-    def transform(self, X):
-        return (X - self.mean) @ self.components.T
 
 
 COLORS = {0: "#4575b4", 1: "#d73027"}
@@ -72,8 +59,8 @@ def make_figure(pca, Z_train, y_train, Z_test, y_test, pred_test, Z_missing, pre
     axes[2].legend(fontsize=7)
 
     for ax in axes:
-        ax.set_xlabel(f"PC1 ({pca.explained[0]:.1%} var)")
-    axes[0].set_ylabel(f"PC2 ({pca.explained[1]:.1%} var)")
+        ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%} var)")
+    axes[0].set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%} var)")
     fig.suptitle("PCA of one-hot encoded use-case features, colored by high_impact_status")
     fig.tight_layout()
     fig.savefig(path, dpi=150)

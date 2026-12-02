@@ -10,21 +10,24 @@ Authors: REDACTED
 Class:   REDACTED
 Date:    12/1/26
 
-Usage: python main.py [path/to/inventory.csv]
+Usage: python main.py [-r RATIO]        full analysis (every RATIO-th row is test)
+       python main.py --sweep           AUC vs. ratio elbow plot (ratio 2..1000)
 """
 import argparse
 import bisect
 import csv
-import sys
 
 import numpy as np
 
 import util
-from naive_bayes import NaiveBayes, metrics, mutual_information, value_log_odds
-from pca_viz import PCA, one_hot, make_figure
+from naive_bayes import NaiveBayes, auc, metrics, mutual_information, value_log_odds
+from sklearn.decomposition import PCA
+from pca_viz import one_hot, make_figure
 
 DATA_FILE = "data/ai_inventory_2025_20260612_115712.csv"
 FIGURE_FILE = "pca_high_impact.png"
+SWEEP_FIGURE_FILE = "auc_vs_ratio.png"
+SWEEP_RANGE = (2, 400)   # inclusive
 
 # Free-text columns converted to length quartiles (our main hypothesis)
 LENGTH_COLUMNS = ('purpose_and_benefits', 'expected_benefits', 'system_outputs')
@@ -55,6 +58,9 @@ MIN_VALUES, MAX_VALUES = 2, 50   # <=1 value: no info; >50 values: free-form
 
 def main():
     args = parse_args()
+    if args.sweep:
+        sweep_ratios(DATA_FILE)
+        return
 
     (train_part, test_part, missing_part) = read_data(DATA_FILE, args.ratio)
     print(f"train n={train_part.n}  test n={test_part.n}  missing n={missing_part.n}")
@@ -122,22 +128,27 @@ def main():
 
     # ---- PCA visualization ----
     X_train = one_hot(train, train.F)
-    pca = PCA().fit(X_train, 2)
+    pca = PCA(n_components=2).fit(X_train)
     make_figure(pca,
                 pca.transform(X_train), [e.label for e in train.data],
                 pca.transform(one_hot(test, train.F)), y_test, pred_test,
                 pca.transform(one_hot(missing, train.F)), pred_missing,
                 FIGURE_FILE)
-    print(f"\nPCA explained variance (PC1, PC2): {pca.explained[0]:.1%}, {pca.explained[1]:.1%}")
+    print(f"\nPCA explained variance (PC1, PC2): {pca.explained_variance_ratio_[0]:.1%}, {pca.explained_variance_ratio_[1]:.1%}")
     print(f"Saved figure to {FIGURE_FILE}")
 
 def parse_args():
-    """Parse command line arguments (train and test csv files)."""
+    """Parse command line arguments."""
     parser = argparse.ArgumentParser(prog="Emma's and Fern's final project")
 
     parser.add_argument('-r', '--ratio', type=int, default=10,
                         help='ratio of train to test data'
                              '(e.g. 10 means one in ten lines is in the test partition)')
+
+    parser.add_argument('--sweep', action='store_true',
+                        help=f'instead of the full analysis, sweep the ratio over '
+                             f'{SWEEP_RANGE[0]}..{SWEEP_RANGE[1]} and plot test AUC '
+                             f'(saved to {SWEEP_FIGURE_FILE})')
 
     return parser.parse_args()
 
@@ -153,39 +164,51 @@ def read_data(filename, ratio):
     Sort data into a training set, a test set, and a missing set. The missing set
      is data where `high_impact_status` is missing. The other two sets have the
      `high_impact_status` field included. The test set is obtained from taking
-     and separating out every 10th row from the training set.
+     and separating out every `ratio`-th row from the training set.
 
     Return a tuple (train Partition, test Partition, missing Partition)
     """
+    fieldnames, rows = load_rows(filename)
+    return split_rows(fieldnames, rows, ratio)
+
+
+def load_rows(filename):
+    """Read the CSV once. Returns (feature field names, list of row dicts)."""
+    with open(filename, 'r', newline='', encoding='utf-8-sig') as fh:
+        reader = csv.DictReader(fh, delimiter=',')
+        fieldnames = [f for f in reader.fieldnames if f != 'high_impact_status']
+        return fieldnames, list(reader)
+
+
+def split_rows(fieldnames, rows, ratio):
+    """Split already-loaded rows into (train, test, missing) Partitions."""
     CLASSES = {'not_high_impact': 0, 'presumed_high_impact_not_high_impact': 0, 'high_impact': 1}
 
     train_data = []    # list of Examples
     test_data = []     # ditto
     missing_data = []  # ditto
+    # Initialize F with sets to automatically deal with repeats
+    F = {field: set() for field in fieldnames}
 
-    with open(filename, 'r', newline='', encoding='utf-8-sig') as fh:
-        reader = csv.DictReader(fh, delimiter=',')
-        # Initialize F with sets to automatically deal with repeats
-        F = {field: set() for field in reader.fieldnames if field != 'high_impact_status'}
-
-        for index, row in enumerate(reader):
-            # get label and also remove it because it's not a feature
-            status = (row.pop('high_impact_status') or '').strip()
-            if status:
-                if status not in CLASSES:
-                    raise ValueError(f"Unknown high_impact_status {status!r} in row {index}")
-                label = CLASSES[status]
-                # takes every nth row and puts it in test instead of train
-                if index % ratio != 0:
-                    train_data.append(util.Example(row, label))
-                else:
-                    test_data.append(util.Example(row, label))
+    for index, full_row in enumerate(rows):
+        row = dict(full_row)  # copy so the cached rows can be re-split
+        # get label and also remove it because it's not a feature
+        status = (row.pop('high_impact_status') or '').strip()
+        if status:
+            if status not in CLASSES:
+                raise ValueError(f"Unknown high_impact_status {status!r} in row {index}")
+            label = CLASSES[status]
+            # takes every nth row and puts it in test instead of train
+            if index % ratio != 0:
+                train_data.append(util.Example(row, label))
             else:
-                missing_data.append(util.Example(row, ''))
+                test_data.append(util.Example(row, label))
+        else:
+            missing_data.append(util.Example(row, ''))
 
-            # Record feature values in F
-            for feature_name, value in row.items():
-                F[feature_name].add(value)
+        # Record feature values in F
+        for feature_name, value in row.items():
+            F[feature_name].add(value)
 
     # Convert sets back to lists
     F = {name: list(values_set) for name, values_set in F.items()}
@@ -194,6 +217,56 @@ def read_data(filename, ratio):
     test = util.Partition(test_data, F, 2)
     missing = util.Partition(missing_data, F, 2)
     return (train, test, missing)
+
+
+def sweep_ratios(filename):
+    """
+    For each ratio in SWEEP_RANGE (every ratio-th row goes to the test set),
+    run the whole pipeline (quartiles, feature selection and Naive Bayes are all
+    re-learned from that split's training set) and record the test AUC.
+    Saves an elbow plot of AUC vs. ratio.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fieldnames, rows = load_rows(filename)
+    ratios, aucs, sizes = [], [], []
+    for ratio in range(SWEEP_RANGE[0], SWEEP_RANGE[1] + 1):
+        train_part, test_part, _ = split_rows(fieldnames, rows, ratio)
+        quartiles = compute_quartiles(train_part)
+        train_b = bin_lengths(train_part, quartiles)
+        keep = select_features(train_b)
+        train = restrict(train_b, keep, None)
+        test = restrict(bin_lengths(test_part, quartiles), keep, train.F)
+        nb = NaiveBayes(alpha=1.0).fit(train)
+        y_test = [ex.label for ex in test.data]
+        _, scores = nb.predict_all(test)
+        ratios.append(ratio)
+        aucs.append(auc(y_test, scores))  # NaN if the test set has only one class
+        sizes.append(test.n)
+        if ratio % 100 == 0:
+            print(f"ratio {ratio}: test n={test.n}  AUC={aucs[-1]:.3f}")
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.plot(ratios, aucs, lw=1, color="#d73027", label="test AUC")
+    ax.set_xscale("log")
+    ax.set_xlabel("ratio (every ratio-th row is held out as test)")
+    ax.set_ylabel("AUC")
+    ax.set_ylim(0, 1.02)
+    ax2 = ax.twinx()
+    ax2.plot(ratios, sizes, lw=1, ls="--", color="grey", label="test set size")
+    ax2.set_yscale("log")
+    ax2.set_ylabel("test set size (n)")
+    lines = ax.get_lines() + ax2.get_lines()
+    ax.legend(lines, [l.get_label() for l in lines], loc="lower left")
+    ax.set_title("Naive Bayes test AUC vs. train/test ratio")
+    fig.tight_layout()
+    fig.savefig(SWEEP_FIGURE_FILE, dpi=150)
+    plt.close(fig)
+
+    valid = [(r, a) for r, a in zip(ratios, aucs) if a == a]
+    print(f"Saved {SWEEP_FIGURE_FILE} ({len(valid)}/{len(ratios)} ratios had both classes in test)")
 
 
 def compute_quartiles(train: util.Partition):
