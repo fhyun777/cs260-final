@@ -12,7 +12,7 @@ Date:    12/1/26
 
 Usage: python main.py [path/to/inventory.csv]
 """
-
+import argparse
 import bisect
 import csv
 import sys
@@ -54,8 +54,9 @@ MIN_VALUES, MAX_VALUES = 2, 50   # <=1 value: no info; >50 values: free-form
 
 
 def main():
-    filename = sys.argv[1] if len(sys.argv) > 1 else DATA_FILE
-    (train_part, test_part, missing_part) = read_data(filename)
+    args = parse_args()
+
+    (train_part, test_part, missing_part) = read_data(DATA_FILE, args.ratio)
     print(f"train n={train_part.n}  test n={test_part.n}  missing n={missing_part.n}")
     print(f"p (raw columns minus label) = {len(train_part.F)}")
 
@@ -130,12 +131,22 @@ def main():
     print(f"\nPCA explained variance (PC1, PC2): {pca.explained[0]:.1%}, {pca.explained[1]:.1%}")
     print(f"Saved figure to {FIGURE_FILE}")
 
+def parse_args():
+    """Parse command line arguments (train and test csv files)."""
+    parser = argparse.ArgumentParser(prog="Emma's and Fern's final project")
+
+    parser.add_argument('-r', '--ratio', type=int, default=10,
+                        help='ratio of train to test data'
+                             '(e.g. 10 means one in ten lines is in the test partition)')
+
+    return parser.parse_args()
+
 
 ################################################################################
 # HELPER METHODS
 ################################################################################
 
-def read_data(filename):
+def read_data(filename, ratio):
     """
     Read the data into Partition format.
 
@@ -164,8 +175,8 @@ def read_data(filename):
                 if status not in CLASSES:
                     raise ValueError(f"Unknown high_impact_status {status!r} in row {index}")
                 label = CLASSES[status]
-                # takes every 10th row and puts it in test instead of train
-                if index % 10 != 0:
+                # takes every nth row and puts it in test instead of train
+                if index % ratio != 0:
                     train_data.append(util.Example(row, label))
                 else:
                     test_data.append(util.Example(row, label))
