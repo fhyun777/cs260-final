@@ -6,12 +6,9 @@ classifier, visualized with a from-scratch PCA.
 Question: Which attributes of an AI use case best predict whether it is
 high impact?
 
-Authors: REDACTED
-Class:   REDACTED
+Authors: Fern Hyun and Emma Fauser
+Class:   CS260
 Date:    12/1/26
-
-Usage: python main.py [-r RATIO]        full analysis (every RATIO-th row is test)
-       python main.py --sweep           AUC vs. ratio elbow plot (ratio 2..1000)
 """
 import argparse
 import bisect

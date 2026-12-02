@@ -14,7 +14,7 @@ class Example:
     def __init__(self, features, label):
         """Helper class (like a struct) that stores info about each example."""
         # dictionary. key=feature name: value=feature value for this example
-        self.features = features
+        self.features: dict = features
         self.label = label # in {0, 1, 2, ..., K-1}
 
     def __str__(self) -> str:
@@ -25,11 +25,11 @@ class Partition:
     def __init__(self, data, F, K):
         """Holds info about a dataset"""
         # list of Examples
-        self.data = data
+        self.data: list[Example] = data
         self.n = len(self.data)
 
         # dictionary. key=feature name: value=list of possible values
-        self.F = F
+        self.F: dict = F
 
         # number of classes
         self.K = K
