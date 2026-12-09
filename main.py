@@ -205,6 +205,7 @@ def load_rows(filename):
 
 def split_rows(fieldnames, rows, ratio):
     """Split already-loaded rows into (train, test, missing) Partitions."""
+    # collapse presumed high impact into not high impact
     CLASSES = {'not_high_impact': 0, 'presumed_high_impact_not_high_impact': 0, 'high_impact': 1}
 
     train_data = []    # list of Examples

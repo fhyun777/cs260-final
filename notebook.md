@@ -4,6 +4,19 @@
 
 ---
 
+## Emma 12/9/26 - 1 hr
+
+General cleanup.
+- Merge testing branch into main, resolving merge conflicts
+- Move figures into their own folder and use PDF format instead of PNG
+- Add slides to repo
+- Wrote the AI notes in the README
+- add a handful of code comments
+
+## Emma & Fern 12/8/26 - 2 hrs
+
+Work on PowerPoint presentation for in-class.
+
 ## Emma, Fern, & Claude 12/2/26 - 1 hr
 
 In-lab work, using Claude Sonnet 5.5 as a tool to speed up the programming.
