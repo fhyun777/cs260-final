@@ -4,6 +4,13 @@
 
 ---
 
+## Emma, Fern, & Claude 12/2/26 - 1 hr
+
+In-lab work, using Claude Sonnet 5.5 as a tool to speed up the programming.
+* Did a first pass through implementing Naive Bayes and PCA
+* Created a graph of AUC sweep "elbow plot" - intended for seeing what ratio between test and train data works best, found that it doesn't matter too much as long as it's not a huge ratio
+* Added PCA plots clustering by features other than label - we found the agencies to be the best clusters, and use case topic area to be correlated with agency (and thus with the clustering)
+
 ## Fern 12/1/26 - 1.5 hr
 
 Start code to filter out useful columns from the data
