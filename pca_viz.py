@@ -107,7 +107,7 @@ def drivers_figure(rows, path, top=15):
     ax.set_title("Which features separate points along PC1 / PC2?")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, format='pdf')
     plt.close(fig)
 
 
@@ -158,5 +158,5 @@ def feature_figure(Z, examples, feature, path, max_categories=12):
     bx.set_title("High-impact rate by value")
     bx.legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(path, dpi=150)
+    fig.savefig(path, format='pdf')
     plt.close(fig)

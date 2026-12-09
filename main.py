@@ -147,13 +147,13 @@ def main():
     rows_ = feature_drivers(Z_all, all_ex, keep)
     for f, e1, e2 in rows_[:10]:
         print(f"  {f:40s} PC1 {e1:.3f}  PC2 {e2:.3f}")
-    drivers_figure(rows_, "pca_feature_drivers.png")
-    print("Saved pca_feature_drivers.png")
+    drivers_figure(rows_, "figures/pca_feature_drivers.pdf")
+    print("Saved pca_feature_drivers.pdf")
     for f in args.color_by:
         if f not in keep:
             print(f"Skipping --color-by {f!r}: not among the kept features")
             continue
-        out = f"pca_by_{f}.png"
+        out = f"figures/pca_by_{f}.pdf"
         feature_figure(Z_all, all_ex, f, out)
         print(f"Saved {out}")
 
