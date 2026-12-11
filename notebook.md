@@ -4,6 +4,10 @@
 
 ---
 
+## Fern 12/10/26 - like 2 minutes
+
+Fixed one (1) typo in the readme :)
+
 ## Emma 12/9/26 - 1 hr
 
 General cleanup.

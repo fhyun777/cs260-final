@@ -51,7 +51,7 @@ the way we learn content is in order to struggle with it and challenge our abili
 feel like we are losing out on a whole ton educationally by using AI in this project, however, in consideration of the
 fact that we have already spent considerable time working through our other labs *without* AI assistance. It makes sense
 to be deliberate about choosing when and where AI makes sense: Emma still stands by the decision she helped make as a
-member of Haverford's AI Working Group (on default AI policies for students), to prohibit AI by defauly except in cases
+member of Haverford's AI Working Group (on default AI policies for students), to prohibit AI by default except in cases
 where the instructor sees fit. This seems an appropriate place where AI can be helpful, as we found.
 
 ## References
